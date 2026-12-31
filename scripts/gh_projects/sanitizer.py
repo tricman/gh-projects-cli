@@ -6,7 +6,8 @@ import os
 import re
 import sys
 import traceback
-from typing import Iterable
+from collections.abc import Iterable
+from types import TracebackType
 
 _TOKEN_PATTERNS = (
     re.compile(r"(gh[pousr]_[A-Za-z0-9_]{10,})"),
@@ -46,7 +47,9 @@ def sanitize_text(text: str, extra_secrets: Iterable[str] = ()) -> str:
 def install_excepthook() -> None:
     """Instala excepthook global para mascarar credenciais em tracebacks."""
 
-    def _hook(exc_type, exc_value, exc_tb) -> None:
+    def _hook(
+        exc_type: type[BaseException], exc_value: BaseException, exc_tb: TracebackType | None
+    ) -> None:
         formatted = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
         sys.stderr.write(sanitize_text(formatted))
 
