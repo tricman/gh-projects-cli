@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from .http_client import REST_BASE, CliError, GitHubHttpClient
 
@@ -75,14 +75,18 @@ mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
 """
 
 
-def _resolve_project(client: GitHubHttpClient, owner: str, project_number: int) -> tuple[str, list[dict[str, Any]]]:
+def _resolve_project(
+    client: GitHubHttpClient, owner: str, project_number: int
+) -> tuple[str, list[dict[str, Any]]]:
     """Resolve projectId e todos os campos SingleSelect via paginação por cursor."""
     cursor: str | None = None
     project_id: str | None = None
     all_fields: list[dict[str, Any]] = []
 
     while True:
-        data = client.graphql(_PROJECT_QUERY, {"owner": owner, "number": project_number, "cursor": cursor})
+        data = client.graphql(
+            _PROJECT_QUERY, {"owner": owner, "number": project_number, "cursor": cursor}
+        )
         owner_node = data.get("repositoryOwner")
         if not owner_node or not owner_node.get("projectV2"):
             raise CliError(3, f"Projeto #{project_number} não encontrado para '{owner}'.")
@@ -109,7 +113,7 @@ def create_draft(
     """Cria Draft diretamente no GitHub Projects v2."""
     project_id, _ = _resolve_project(client, owner, project_number)
     data = client.graphql(_DRAFT_MUTATION, {"projectId": project_id, "title": title, "body": body})
-    return data.get("addProjectV2DraftIssue", {})
+    return cast(dict[str, Any], data.get("addProjectV2DraftIssue", {}))
 
 
 def link_issue(
@@ -120,13 +124,15 @@ def link_issue(
     issue_number: int,
 ) -> dict[str, Any]:
     """Resolve node_id da issue e vincula ao Project v2."""
-    issue_data = client.request_json("GET", f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}")
+    issue_data = client.request_json(
+        "GET", f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}"
+    )
     content_id = issue_data.get("node_id")
     if not content_id:
         raise CliError(3, f"Não foi possível obter node_id da issue #{issue_number}.")
     project_id, _ = _resolve_project(client, owner, project_number)
     data = client.graphql(_LINK_MUTATION, {"projectId": project_id, "contentId": content_id})
-    return data.get("addProjectV2ItemById", {})
+    return cast(dict[str, Any], data.get("addProjectV2ItemById", {}))
 
 
 def move_item(
@@ -156,7 +162,10 @@ def move_item(
     linked = link_issue(client, owner, repo, project_number, issue_number)
     item_id = (linked.get("item") or {}).get("id")
     if not item_id:
-        raise CliError(3, f"Não foi possível resolver itemId da issue #{issue_number} no Projeto #{project_number}.")
+        raise CliError(
+            3,
+            f"Não foi possível resolver itemId da issue #{issue_number} no Projeto #{project_number}.",
+        )
 
     data = client.graphql(
         _MOVE_MUTATION,
@@ -167,7 +176,7 @@ def move_item(
             "optionId": target_opt["id"],
         },
     )
-    return data.get("updateProjectV2ItemFieldValue", {})
+    return cast(dict[str, Any], data.get("updateProjectV2ItemFieldValue", {}))
 
 
 _REORDER_MUTATION = """
@@ -220,7 +229,9 @@ def reorder_item(
     items: list[dict[str, Any]] = []
     cursor: str | None = None
     while True:
-        page = client.graphql(_PROJECT_ITEMS_STATUS_QUERY, {"projectId": project_id, "after": cursor})
+        page = client.graphql(
+            _PROJECT_ITEMS_STATUS_QUERY, {"projectId": project_id, "after": cursor}
+        )
         conn = (page.get("node") or {}).get("items") or {}
         items.extend(conn.get("nodes") or [])
         page_info = conn.get("pageInfo") or {}
@@ -310,10 +321,15 @@ def create_project(client: GitHubHttpClient, owner: str, title: str) -> dict[str
       }
     }
     """
-    return client.graphql(mutation, {"ownerId": owner_id, "title": title}).get("createProjectV2", {})
+    return cast(
+        dict[str, Any],
+        client.graphql(mutation, {"ownerId": owner_id, "title": title}).get("createProjectV2", {}),
+    )
 
 
-def update_project(client: GitHubHttpClient, owner: str, project_number: int, title: str) -> dict[str, Any]:
+def update_project(
+    client: GitHubHttpClient, owner: str, project_number: int, title: str
+) -> dict[str, Any]:
     """Atualiza o título de um GitHub Project v2."""
     project_id, _ = _resolve_project(client, owner, project_number)
     mutation = """
@@ -323,10 +339,17 @@ def update_project(client: GitHubHttpClient, owner: str, project_number: int, ti
       }
     }
     """
-    return client.graphql(mutation, {"projectId": project_id, "title": title}).get("updateProjectV2", {})
+    return cast(
+        dict[str, Any],
+        client.graphql(mutation, {"projectId": project_id, "title": title}).get(
+            "updateProjectV2", {}
+        ),
+    )
 
 
-def delete_project(client: GitHubHttpClient, owner: str, project_number: int, confirm: bool) -> dict[str, Any]:
+def delete_project(
+    client: GitHubHttpClient, owner: str, project_number: int, confirm: bool
+) -> dict[str, Any]:
     """Exclui um GitHub Project v2 mediante --confirm."""
     if not confirm:
         raise CliError(1, "Exclusão de projeto abortada: informe --confirm para prosseguir.")
@@ -374,11 +397,16 @@ def _find_status_field(fields: list[dict[str, Any]], project_number: int) -> dic
     raise CliError(1, f"Campo 'Status' não encontrado no Projeto #{project_number}.")
 
 
-def create_column(client: GitHubHttpClient, owner: str, project_number: int, name: str) -> dict[str, Any]:
+def create_column(
+    client: GitHubHttpClient, owner: str, project_number: int, name: str
+) -> dict[str, Any]:
     """Adiciona uma nova coluna (opção de Status) no Project v2."""
     _, fields = _resolve_project(client, owner, project_number)
     status_field = _find_status_field(fields, project_number)
-    options = [{"name": opt["name"], "color": "GRAY", "description": ""} for opt in status_field.get("options", [])]
+    options = [
+        {"name": opt["name"], "color": "GRAY", "description": ""}
+        for opt in status_field.get("options", [])
+    ]
     options.append({"name": name, "color": "GRAY", "description": ""})
     mutation = """
     mutation($fieldId: ID!, $options: [ProjectV2SingleSelectFieldOptionInput!]!) {
@@ -387,7 +415,12 @@ def create_column(client: GitHubHttpClient, owner: str, project_number: int, nam
       }
     }
     """
-    return client.graphql(mutation, {"fieldId": status_field["id"], "options": options}).get("updateProjectV2Field", {})
+    return cast(
+        dict[str, Any],
+        client.graphql(mutation, {"fieldId": status_field["id"], "options": options}).get(
+            "updateProjectV2Field", {}
+        ),
+    )
 
 
 def update_column(
@@ -417,7 +450,12 @@ def update_column(
       }
     }
     """
-    return client.graphql(mutation, {"fieldId": status_field["id"], "options": options}).get("updateProjectV2Field", {})
+    return cast(
+        dict[str, Any],
+        client.graphql(mutation, {"fieldId": status_field["id"], "options": options}).get(
+            "updateProjectV2Field", {}
+        ),
+    )
 
 
 def delete_column(
