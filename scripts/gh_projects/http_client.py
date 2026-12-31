@@ -29,7 +29,15 @@ class CliError(Exception):
 class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Remove header Authorization ao redirecionar para hosts externos."""
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
         parsed = urllib.parse.urlparse(newurl)
         if parsed.scheme.lower() != "https":
             raise CliError(

@@ -297,7 +297,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.resource == "issue" and args.action == "create":
             repo = _require_param(args.repo, "--repo", "GH_REPO")
             body = _read_body(args.body, args.body_file)
-            data = create_issue(client, owner, repo, args.title, body, args.parent, args.labels)
+            data: Any = create_issue(
+                client, owner, repo, args.title, body, args.parent, args.labels
+            )
         elif args.resource == "issue" and args.action == "update":
             repo = _require_param(args.repo, "--repo", "GH_REPO")
             body = _read_body(args.body, args.body_file)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from .http_client import REST_BASE, CliError, GitHubHttpClient
 
@@ -113,7 +113,7 @@ def create_draft(
     """Cria Draft diretamente no GitHub Projects v2."""
     project_id, _ = _resolve_project(client, owner, project_number)
     data = client.graphql(_DRAFT_MUTATION, {"projectId": project_id, "title": title, "body": body})
-    return data.get("addProjectV2DraftIssue", {})
+    return cast(dict[str, Any], data.get("addProjectV2DraftIssue", {}))
 
 
 def link_issue(
@@ -132,7 +132,7 @@ def link_issue(
         raise CliError(3, f"Não foi possível obter node_id da issue #{issue_number}.")
     project_id, _ = _resolve_project(client, owner, project_number)
     data = client.graphql(_LINK_MUTATION, {"projectId": project_id, "contentId": content_id})
-    return data.get("addProjectV2ItemById", {})
+    return cast(dict[str, Any], data.get("addProjectV2ItemById", {}))
 
 
 def move_item(
@@ -176,7 +176,7 @@ def move_item(
             "optionId": target_opt["id"],
         },
     )
-    return data.get("updateProjectV2ItemFieldValue", {})
+    return cast(dict[str, Any], data.get("updateProjectV2ItemFieldValue", {}))
 
 
 _REORDER_MUTATION = """
@@ -321,8 +321,9 @@ def create_project(client: GitHubHttpClient, owner: str, title: str) -> dict[str
       }
     }
     """
-    return client.graphql(mutation, {"ownerId": owner_id, "title": title}).get(
-        "createProjectV2", {}
+    return cast(
+        dict[str, Any],
+        client.graphql(mutation, {"ownerId": owner_id, "title": title}).get("createProjectV2", {}),
     )
 
 
@@ -338,8 +339,11 @@ def update_project(
       }
     }
     """
-    return client.graphql(mutation, {"projectId": project_id, "title": title}).get(
-        "updateProjectV2", {}
+    return cast(
+        dict[str, Any],
+        client.graphql(mutation, {"projectId": project_id, "title": title}).get(
+            "updateProjectV2", {}
+        ),
     )
 
 
@@ -411,8 +415,11 @@ def create_column(
       }
     }
     """
-    return client.graphql(mutation, {"fieldId": status_field["id"], "options": options}).get(
-        "updateProjectV2Field", {}
+    return cast(
+        dict[str, Any],
+        client.graphql(mutation, {"fieldId": status_field["id"], "options": options}).get(
+            "updateProjectV2Field", {}
+        ),
     )
 
 
@@ -443,8 +450,11 @@ def update_column(
       }
     }
     """
-    return client.graphql(mutation, {"fieldId": status_field["id"], "options": options}).get(
-        "updateProjectV2Field", {}
+    return cast(
+        dict[str, Any],
+        client.graphql(mutation, {"fieldId": status_field["id"], "options": options}).get(
+            "updateProjectV2Field", {}
+        ),
     )
 
 

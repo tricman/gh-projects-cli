@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from .http_client import REST_BASE, CliError, GitHubHttpClient
 
@@ -49,7 +49,7 @@ def create_issue(
                 details={"created_issue_number": issue_num},
             ) from exc
 
-    return created
+    return cast(dict[str, Any], created)
 
 
 def update_issue(
@@ -72,8 +72,11 @@ def update_issue(
         payload["state"] = state
     if labels is not None:
         payload["labels"] = labels
-    return client.request_json(
-        "PATCH", f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}", payload
+    return cast(
+        dict[str, Any],
+        client.request_json(
+            "PATCH", f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}", payload
+        ),
     )
 
 
@@ -85,10 +88,13 @@ def create_comment(
     body: str,
 ) -> dict[str, Any]:
     """Cria comentário em issue ou sub-issue."""
-    return client.request_json(
-        "POST",
-        f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}/comments",
-        {"body": body},
+    return cast(
+        dict[str, Any],
+        client.request_json(
+            "POST",
+            f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}/comments",
+            {"body": body},
+        ),
     )
 
 
@@ -102,10 +108,13 @@ def update_comment(
 ) -> dict[str, Any]:
     """Atualiza comentário existente (--issue mantido por conformidade RN-008)."""
     _ = issue_number
-    return client.request_json(
-        "PATCH",
-        f"{REST_BASE}/repos/{owner}/{repo}/issues/comments/{comment_id}",
-        {"body": body},
+    return cast(
+        dict[str, Any],
+        client.request_json(
+            "PATCH",
+            f"{REST_BASE}/repos/{owner}/{repo}/issues/comments/{comment_id}",
+            {"body": body},
+        ),
     )
 
 
@@ -129,16 +138,22 @@ def close_issue(
     client: GitHubHttpClient, owner: str, repo: str, issue_number: int
 ) -> dict[str, Any]:
     """Fecha uma issue existente."""
-    return client.request_json(
-        "PATCH",
-        f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}",
-        {"state": "closed"},
+    return cast(
+        dict[str, Any],
+        client.request_json(
+            "PATCH",
+            f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}",
+            {"state": "closed"},
+        ),
     )
 
 
 def get_issue(client: GitHubHttpClient, owner: str, repo: str, issue_number: int) -> dict[str, Any]:
     """Consulta uma issue específica."""
-    return client.request_json("GET", f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}")
+    return cast(
+        dict[str, Any],
+        client.request_json("GET", f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}"),
+    )
 
 
 def list_issues(
@@ -166,10 +181,13 @@ def link_sub_issue(
     child_id = child.get("id")
     if not child_id:
         raise CliError(3, f"Issue #{issue_number} sem id numérico para vínculo.")
-    return client.request_json(
-        "POST",
-        f"{REST_BASE}/repos/{owner}/{repo}/issues/{parent_number}/sub_issues",
-        {"sub_issue_id": child_id},
+    return cast(
+        dict[str, Any],
+        client.request_json(
+            "POST",
+            f"{REST_BASE}/repos/{owner}/{repo}/issues/{parent_number}/sub_issues",
+            {"sub_issue_id": child_id},
+        ),
     )
 
 

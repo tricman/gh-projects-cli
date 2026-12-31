@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from .http_client import REST_BASE, GitHubHttpClient
 
@@ -20,12 +20,18 @@ def create_pr(
     payload: dict[str, Any] = {"title": title, "head": head, "base": base}
     if body is not None:
         payload["body"] = body
-    return client.request_json("POST", f"{REST_BASE}/repos/{owner}/{repo}/pulls", payload)
+    return cast(
+        dict[str, Any],
+        client.request_json("POST", f"{REST_BASE}/repos/{owner}/{repo}/pulls", payload),
+    )
 
 
 def get_pr(client: GitHubHttpClient, owner: str, repo: str, pr_number: int) -> dict[str, Any]:
     """Consulta um Pull Request específico."""
-    return client.request_json("GET", f"{REST_BASE}/repos/{owner}/{repo}/pulls/{pr_number}")
+    return cast(
+        dict[str, Any],
+        client.request_json("GET", f"{REST_BASE}/repos/{owner}/{repo}/pulls/{pr_number}"),
+    )
 
 
 def list_prs(
