@@ -6,7 +6,7 @@ import os
 import re
 import sys
 import traceback
-from typing import Iterable
+from collections.abc import Iterable
 
 _TOKEN_PATTERNS = (
     re.compile(r"(gh[pousr]_[A-Za-z0-9_]{10,})"),

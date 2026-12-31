@@ -90,7 +90,7 @@ class GitHubHttpClient:
             body_text = ""
             try:
                 body_text = sanitize_text(exc.read().decode("utf-8", errors="replace"))
-            except Exception:
+            except (OSError, ValueError):
                 body_text = ""
             self._handle_http_error(exc.code, exc.headers, body_text)
         except urllib.error.URLError as exc:
