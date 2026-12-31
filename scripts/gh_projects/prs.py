@@ -35,5 +35,7 @@ def list_prs(
     state: str = "open",
 ) -> list[dict[str, Any]]:
     """Lista Pull Requests do repositório."""
-    result = client.request_json("GET", f"{REST_BASE}/repos/{owner}/{repo}/pulls?state={state}&per_page=30")
+    result = client.request_json(
+        "GET", f"{REST_BASE}/repos/{owner}/{repo}/pulls?state={state}&per_page=30"
+    )
     return result if isinstance(result, list) else []

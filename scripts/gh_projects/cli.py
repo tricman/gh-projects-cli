@@ -81,7 +81,9 @@ def _require_param(val: Any, flag: str, env_var: str) -> Any:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="gh-projects", description="CLI agnóstica para GitHub Projects v2 e Issues")
+    parser = argparse.ArgumentParser(
+        prog="gh-projects", description="CLI agnóstica para GitHub Projects v2 e Issues"
+    )
     sub = parser.add_subparsers(dest="resource", required=True)
 
     # issue
@@ -281,7 +283,12 @@ def main(argv: list[str] | None = None) -> int:
             raise CliError(1, "Exclusão de comentário abortada: informe --confirm para prosseguir.")
         if args.resource == "project" and args.action == "delete" and not args.confirm:
             raise CliError(1, "Exclusão de projeto abortada: informe --confirm para prosseguir.")
-        if args.resource == "project" and args.action == "column" and args.col_action == "delete" and not args.confirm:
+        if (
+            args.resource == "project"
+            and args.action == "column"
+            and args.col_action == "delete"
+            and not args.confirm
+        ):
             raise CliError(1, "Exclusão de coluna abortada: informe --confirm para prosseguir.")
 
         token, via_gh = resolve_token()
@@ -294,7 +301,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.resource == "issue" and args.action == "update":
             repo = _require_param(args.repo, "--repo", "GH_REPO")
             body = _read_body(args.body, args.body_file)
-            data = update_issue(client, owner, repo, args.issue, args.title, body, args.state, args.labels)
+            data = update_issue(
+                client, owner, repo, args.issue, args.title, body, args.state, args.labels
+            )
         elif args.resource == "comment" and args.action == "create":
             repo = _require_param(args.repo, "--repo", "GH_REPO")
             body = _read_body(args.body, args.body_file, required=True)
@@ -322,7 +331,11 @@ def main(argv: list[str] | None = None) -> int:
             if (args.issue is None) == (args.item_id is None):
                 raise CliError(1, "Informe exatamente um entre --issue ou --item-id.")
             proj_num = int(_require_param(args.project, "--project", "GH_PROJECT"))
-            repo = _require_param(args.repo, "--repo", "GH_REPO") if args.issue is not None else args.repo
+            repo = (
+                _require_param(args.repo, "--repo", "GH_REPO")
+                if args.issue is not None
+                else args.repo
+            )
             data = reorder_item(
                 client,
                 owner,
@@ -386,8 +399,20 @@ def main(argv: list[str] | None = None) -> int:
         _emit({"ok": True, "command": cmd_name, "data": data})
         return 0
     except AuthError as exc:
-        _emit({"ok": False, "command": cmd_name, "error": {"code": 2, "message": sanitize_text(str(exc)), "details": {}}})
+        _emit(
+            {
+                "ok": False,
+                "command": cmd_name,
+                "error": {"code": 2, "message": sanitize_text(str(exc)), "details": {}},
+            }
+        )
         return 2
     except CliError as exc:
-        _emit({"ok": False, "command": cmd_name, "error": {"code": exc.code, "message": exc.message, "details": exc.details}})
+        _emit(
+            {
+                "ok": False,
+                "command": cmd_name,
+                "error": {"code": exc.code, "message": exc.message, "details": exc.details},
+            }
+        )
         return exc.code

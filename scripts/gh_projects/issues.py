@@ -72,7 +72,9 @@ def update_issue(
         payload["state"] = state
     if labels is not None:
         payload["labels"] = labels
-    return client.request_json("PATCH", f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}", payload)
+    return client.request_json(
+        "PATCH", f"{REST_BASE}/repos/{owner}/{repo}/issues/{issue_number}", payload
+    )
 
 
 def create_comment(
@@ -123,7 +125,9 @@ def delete_comment(
     return {"deleted": True, "comment_id": comment_id}
 
 
-def close_issue(client: GitHubHttpClient, owner: str, repo: str, issue_number: int) -> dict[str, Any]:
+def close_issue(
+    client: GitHubHttpClient, owner: str, repo: str, issue_number: int
+) -> dict[str, Any]:
     """Fecha uma issue existente."""
     return client.request_json(
         "PATCH",
@@ -144,7 +148,9 @@ def list_issues(
     state: str = "open",
 ) -> list[dict[str, Any]]:
     """Lista issues do repositório."""
-    result = client.request_json("GET", f"{REST_BASE}/repos/{owner}/{repo}/issues?state={state}&per_page=30")
+    result = client.request_json(
+        "GET", f"{REST_BASE}/repos/{owner}/{repo}/issues?state={state}&per_page=30"
+    )
     return result if isinstance(result, list) else []
 
 
